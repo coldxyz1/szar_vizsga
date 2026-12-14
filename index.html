@@ -145,8 +145,8 @@
     </button>
     <button class="mode spot" data-mode="browse">
       <span class="mode__bit">≡</span>
-      <span class="mode__name">Összes állítás</span>
-      <span class="mode__desc">Kereshető lista a helyes válaszokkal, átolvasáshoz.</span>
+      <span class="mode__name">Olvasás</span>
+      <span class="mode__desc">Nem kell válaszolni: minden állításnál látod, hogy igaz vagy hamis, és miért.</span>
     </button>
   </section>
 
@@ -238,12 +238,23 @@
 
 <!-- ============ BROWSE ============ -->
 <main id="browse" class="screen">
-  <div class="qbar">
-    <button class="ghost" id="browseBack">← Főoldal</button>
-    <input type="search" id="search" class="search" placeholder="Keresés: RAID, Excess, hazárd…" autocomplete="off">
-    <span class="qbar__count" id="browseCount"></span>
+  <div class="readprog" aria-hidden="true"><span id="readProg"></span></div>
+  <div class="readhead">
+    <div class="qbar">
+      <button class="ghost" id="browseBack">← Főoldal</button>
+      <input type="search" id="search" class="search" placeholder="Keresés: RAID, Excess, hazárd…" autocomplete="off">
+      <span class="qbar__count" id="browseCount"></span>
+    </div>
+    <div class="readtools">
+      <div class="seg" id="readSeg" role="group" aria-label="Szűrés válasz szerint">
+        <button data-v="all" aria-pressed="true">Mind</button>
+        <button data-v="t" aria-pressed="false"><b class="t">1</b> Igazak</button>
+        <button data-v="f" aria-pressed="false"><b class="f">0</b> Hamisak</button>
+      </div>
+      <nav class="jump" id="jump" aria-label="Ugrás témára"></nav>
+    </div>
   </div>
-  <ul class="list" id="list"></ul>
+  <div class="reader" id="list"></div>
 </main>
 
 <canvas id="confetti" aria-hidden="true"></canvas>

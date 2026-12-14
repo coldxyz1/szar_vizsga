@@ -345,7 +345,7 @@ function answer(val,dragX=0){
   back.innerHTML=`<div class="verdict">${ok?'Helyes':'Nem talált'}</div>
     <p class="back__ans">Az állítás <b>${q.a?'IGAZ (1)':'HAMIS (0)'}</b>${ok?'':`, te ${val?'igazat':'hamisat'} jelöltél.`}</p>
     <p class="back__q">${esc(q.q)}</p>
-    ${q.e?`<p class="back__ex">${esc(q.e)}</p>`:''}
+    ${why(q)?`<p class="back__ex">${esc(why(q))}</p>`:''}${q.d?`<p class="back__warn">Vitatott: ${esc(q.d)}</p>`:''}
     <p class="back__src">Forrás: ${esc(q.src.join(', '))}</p>`;
   const flip=()=>{c.classList.add('is-flipped');S.flipped=true;const nb=$('#nextBtn');nb.hidden=false;nb.focus({preventScroll:true});
     if(ok&&S.streak>0&&S.streak%10===0){const r=c.getBoundingClientRect();confetti.burst(r.left+r.width/2,r.top+r.height/2,90)}};
@@ -370,7 +370,7 @@ function finish(timeout){
   const bad=S.answers.filter(a=>!a.ok);
   if(bad.length){rev.insertAdjacentHTML('beforeend','<h3>Ezeket rontottad el</h3>');
     for(const a of bad) rev.insertAdjacentHTML('beforeend',`<li class="rv"><div class="rv__q">${esc(a.q.q)}</div>
-      <div class="rv__a">Helyes: <b class="${a.q.a?'t':'f'}">${a.q.a?'IGAZ':'HAMIS'}</b>${a.q.e?` · ${esc(a.q.e)}`:''}</div></li>`)}
+      <div class="rv__a">Helyes: <b class="${a.q.a?'t':'f'}">${a.q.a?'IGAZ':'HAMIS'}</b>${why(a.q)?` · ${esc(why(a.q))}`:''}</div></li>`)}
   if(S.mode==='exam'&&S.answers.some(a=>a.ok)){rev.insertAdjacentHTML('beforeend','<h3>Helyes válaszaid</h3>');
     for(const a of S.answers.filter(a=>a.ok)) rev.insertAdjacentHTML('beforeend',`<li class="rv ok"><div class="rv__q">${esc(a.q.q)}</div><div class="rv__a">Helyes: <b class="${a.q.a?'t':'f'}">${a.q.a?'IGAZ':'HAMIS'}</b></div></li>`)}
   $('#fixBtn').disabled=!bad.length;
@@ -392,27 +392,59 @@ function finish(timeout){
 }
 const resScope=new Scope($('#resScope'),{step:22});
 
-/* ---------- browse ---------- */
+/* ---------- read mode ---------- */
+let readFilter = store.get('szar_readf','all');
+const why = q => q.w || q.e || '';
 function renderList(){
   const term=norm($('#search').value.trim());
-  const items=pool().filter(q=>!term||norm(q.q+' '+q.e+' '+q.t).includes(term));
+  let items=pool().filter(q=>!term||norm(q.q+' '+why(q)+' '+q.t+' '+q.e).includes(term));
+  if(readFilter==='t') items=items.filter(q=>q.a); else if(readFilter==='f') items=items.filter(q=>!q.a);
   $('#browseCount').textContent=`${items.length} db`;
-  const ul=$('#list');
-  ul.innerHTML=items.length?items.map(q=>`<li class="li" tabindex="0"><span class="li__bit ${q.a?'t':'f'}">${q.a?1:0}</span>
-    <div><div>${esc(q.q)}</div><div class="li__meta">${esc(q.s)} · ${esc(q.t)} · ${q.a?'igaz':'hamis'}</div>
-    <div class="li__ex"><div><p>${q.e?esc(q.e):'Nincs hozzá javítás.'} <br><small>Forrás: ${esc(q.src.join(', '))}</small></p></div></div></div></li>`).join('')
-    :'<li class="empty">Nincs találat. Próbálj rövidebb kifejezést, vagy állítsd vissza a szűrőket.</li>';
+  document.querySelectorAll('#readSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===readFilter));
+  const groups={}; for(const q of items)(groups[q.t]=groups[q.t]||[]).push(q);
+  const order=TOPICS.filter(t=>groups[t]);
+  $('#jump').innerHTML=order.map((t,i)=>`<button data-go="g${i}">${esc(t)}<small>${groups[t].length}</small></button>`).join('');
+  const hl = s => { const h=esc(s); if(!term) return h;
+    // highlight on the accent-insensitive match
+    const n=norm(s); const i=n.indexOf(term); if(i<0) return h;
+    return esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+term.length))+'</mark>'+esc(s.slice(i+term.length)); };
+  $('#list').innerHTML = items.length ? order.map((t,gi)=>`
+    <section class="rgroup" id="g${gi}">
+      <h2 class="rgroup__title">${esc(t)} <small>${groups[t].length}</small></h2>
+      ${groups[t].map(q=>`
+      <article class="rcard ${q.a?'is-t':'is-f'}">
+        <div class="rcard__verdict"><span class="rcard__bit">${q.a?1:0}</span><span class="rcard__word">${q.a?'IGAZ':'HAMIS'}</span></div>
+        <div class="rcard__body">
+          <p class="rcard__q">${hl(q.q)}</p>
+          <p class="rcard__why"><span class="rcard__lbl">Miért?</span> ${hl(why(q))}</p>
+          ${q.d?`<p class="rcard__warn"><span class="rcard__lbl">Vitatott</span> ${esc(q.d)}</p>`:''}
+          <p class="rcard__meta">${esc(q.s)} · ${esc(q.src.join(', '))}</p>
+        </div>
+      </article>`).join('')}
+    </section>`).join('')
+    : '<p class="empty">Nincs találat. Próbálj rövidebb kifejezést, vagy állítsd vissza a szűrőket a főoldalon.</p>';
+  updateReadProg();
 }
-$('#list').addEventListener('click',e=>{const li=e.target.closest('.li');if(li)li.classList.toggle('open')});
-$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.closest('.li');if(li)li.classList.toggle('open')}});
-$('#search').addEventListener('input',renderList);
+function updateReadProg(){
+  if(!$('#browse').classList.contains('is-active'))return;
+  const h=document.documentElement.scrollHeight-innerHeight;
+  $('#readProg').style.transform=`scaleX(${h>0?Math.min(1,scrollY/h):1})`;
+}
+addEventListener('scroll',updateReadProg,{passive:true});
+$('#readSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;readFilter=b.dataset.v;store.set('szar_readf',readFilter);renderList();scrollTo({top:0,behavior:reduce?'auto':'smooth'})});
+$('#jump').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;
+  const el=document.getElementById(b.dataset.go);
+  el.style.scrollMarginTop=($('.readhead').getBoundingClientRect().height+12)+'px';
+  el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})});
+let searchT=0;
+$('#search').addEventListener('input',()=>{clearTimeout(searchT);searchT=setTimeout(renderList,120)});
 
 /* ---------- wiring ---------- */
 $('#matrix').addEventListener('click',e=>{
   const c=e.target.closest('.cell'); if(!c)return;
   document.querySelectorAll('.cell.is-sel').forEach(x=>x.classList.remove('is-sel')); c.classList.add('is-sel');
   const q=Q[+c.dataset.i], h=hist[q.key], p=$('#peek');
-  p.innerHTML=`<div class="peek__q">${esc(q.q)}</div><div class="peek__a">Helyes: <b class="${q.a?'t':'f'}">${q.a?'IGAZ':'HAMIS'}</b> · ${esc(q.t)}${h?` · ${h.c}/${h.n} alkalommal találtad el`:' · még nem láttad'}${q.e?`<br>${esc(q.e)}`:''}</div>`;
+  p.innerHTML=`<div class="peek__q">${esc(q.q)}</div><div class="peek__a">Helyes: <b class="${q.a?'t':'f'}">${q.a?'IGAZ':'HAMIS'}</b> · ${esc(q.t)}${h?` · ${h.c}/${h.n} alkalommal találtad el`:' · még nem láttad'}${why(q)?`<br>${esc(why(q))}`:''}</div>`;
   p.hidden=false; p.style.animation='none'; void p.offsetWidth; p.style.animation='';
 });
 $('#tbars').addEventListener('click',e=>{const b=e.target.closest('.tbar');if(!b)return;sel.topic=new Set([b.dataset.t]);sel.sec.clear();renderFilters();start('practice')});
@@ -425,7 +457,7 @@ $('#resetBtn').addEventListener('click',e=>{
 });
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{
   const m=b.dataset.mode;
-  if(m==='browse'){renderList();show('browse');setTimeout(()=>$('#search').focus(),400);return}
+  if(m==='browse'){renderList();show('browse');return}
   start(m);
 }));
 $('#answers').addEventListener('click',e=>{const b=e.target.closest('.ans');if(!b)return;
