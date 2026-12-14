@@ -103,7 +103,7 @@ kbd{font-family:var(--mono);font-size:.78em;padding:.1em .45em;border:1px solid 
 .swipe-hint--no{left:0;color:var(--lo)}
 .swipe-hint--yes{right:0;color:var(--hi)}
 
-.card{position:absolute;inset:0;transform-style:preserve-3d;touch-action:none;user-select:none;cursor:grab;will-change:transform}
+.card{position:absolute;inset:0;transform-style:preserve-3d;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;cursor:grab;will-change:transform}
 .card.is-dragging{cursor:grabbing}
 .card.under{pointer-events:none}
 .card__inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .75s var(--spring)}
@@ -147,6 +147,7 @@ kbd{font-family:var(--mono);font-size:.78em;padding:.1em .45em;border:1px solid 
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 
 /* quiz screen fills the viewport so the answer dock sits at the thumb */
+#quiz{-webkit-user-select:none;user-select:none}
 #quiz.is-active{display:flex;flex-direction:column;min-height:100dvh}
 #quiz .stage{flex:1 1 auto;height:auto;min-height:300px;max-height:440px;display:flex}
 #quiz .deck{flex:1;height:auto;width:100%}

@@ -293,7 +293,16 @@ function setT(c,x,y,r){if(window.gsap)gsap.set(c,{x,y,rotate:r});else c.style.tr
 function attachDrag(c){
   let sx=0,sy=0,dx=0,drag=false;
   const hy=$('#hintYes'),hn=$('#hintNo');
-  c.addEventListener('pointerdown',e=>{if(S.locked)return;drag=true;sx=e.clientX;sy=e.clientY;dx=0;c.setPointerCapture(e.pointerId);c.classList.add('is-dragging');if(window.gsap)gsap.killTweensOf(c)});
+  c.addEventListener('dragstart',e=>e.preventDefault());
+  c.addEventListener('pointerdown',e=>{
+    if(S.locked||e.button>0)return;
+    e.preventDefault();                       // no text selection / native drag-and-drop
+    try{getSelection().removeAllRanges()}catch{}
+    drag=true;sx=e.clientX;sy=e.clientY;dx=0;
+    try{c.setPointerCapture(e.pointerId)}catch{}
+    c.classList.add('is-dragging');
+    if(window.gsap){gsap.killTweensOf(c);gsap.set(c,{opacity:1,scale:1,rotateX:0,rotateY:0})} // finish an interrupted entrance
+  });
   c.addEventListener('pointermove',e=>{
     if(!drag)return; dx=e.clientX-sx; const dy=(e.clientY-sy)*.25;
     setT(c,dx,dy,dx*.06);
@@ -308,7 +317,7 @@ function attachDrag(c){
     else if(window.gsap&&!reduce) gsap.to(c,{x:0,y:0,rotate:0,duration:.6,ease:'elastic.out(1,.5)'});
     else setT(c,0,0,0);
   };
-  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
 }
 function answer(val,dragX=0){
   if(!S||S.locked)return; S.locked=true;
