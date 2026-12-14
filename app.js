@@ -29,6 +29,25 @@ const saveWrong = () => store.set('szar_wrong', wrong);
 function markWrong(q){wrong[q.key]=0;saveWrong()}
 function markRight(q){if(q.key in wrong){wrong[q.key]++; if(wrong[q.key]>=2) delete wrong[q.key]; saveWrong()}}
 const wrongList = () => Q.filter(q => q.key in wrong);
+let hist = store.get('szar_hist', {}); // key -> {n, c, r: last results "1"/"0"}
+function record(q,ok){const h=hist[q.key]||{n:0,c:0,r:''};h.n++;if(ok)h.c++;h.r=(h.r+(ok?'1':'0')).slice(-3);hist[q.key]=h;store.set('szar_hist',hist)}
+const lastOk = q => { const h=hist[q.key]; return h ? h.r.slice(-1)==='1' : null };
+
+/* haptics + sound (WebAudio blips, off by default) */
+const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p) }catch{} };
+let soundOn = store.get('szar_sound', false), actx=null;
+function blip(ok){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const t=actx.currentTime, o=actx.createOscillator(), g=actx.createGain();
+    o.type=ok?'triangle':'square'; o.frequency.setValueAtTime(ok?660:220,t);
+    if(ok) o.frequency.exponentialRampToValueAtTime(990,t+.12); else o.frequency.exponentialRampToValueAtTime(140,t+.22);
+    g.gain.setValueAtTime(ok?.12:.07,t); g.gain.exponentialRampToValueAtTime(.0001,t+(ok?.25:.3));
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.32);
+  }catch{}
+}
+const canHover = matchMedia('(hover:hover) and (pointer:fine)').matches;
 
 /* ---------- screens with View Transitions ---------- */
 function show(id){
@@ -157,7 +176,25 @@ function renderFilters(){
   chipRow($('#secChips'),SECS,sel.sec); chipRow($('#topicChips'),TOPICS,sel.topic);
   $('#poolCount').textContent=pool().length;
 }
+function renderTopicBars(el, rows, clickable){
+  const by={}; for(const r of rows){(by[r.t]=by[r.t]||{n:0,ok:0,bad:0}).n++; if(r.ok===true)by[r.t].ok++; else if(r.ok===false)by[r.t].bad++}
+  const keys=Object.keys(by).sort((a,b)=>by[b].n-by[a].n);
+  el.innerHTML=keys.map(t=>{const b=by[t],ok=b.ok/b.n*100,bad=b.bad/b.n*100;
+    return `<${clickable?'button':'div'} class="tbar" data-t="${esc(t)}"><span class="tbar__name">${esc(t)}</span><span class="tbar__pct">${b.ok}/${b.n}</span>
+      <span class="tbar__track"><span class="tbar__ok" style="width:0" data-w="${ok}"></span><span class="tbar__bad" style="width:0" data-w="${bad}"></span></span></${clickable?'button':'div'}>`}).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('[data-w]').forEach(s=>s.style.width=s.dataset.w+'%')));
+}
+function renderProgress(){
+  const m=$('#matrix'); const seen=Q.filter(q=>hist[q.key]);
+  const okN=Q.filter(q=>lastOk(q)===true).length;
+  const tot=Object.values(hist).reduce((a,h)=>[a[0]+h.n,a[1]+h.c],[0,0]);
+  $('#progStats').innerHTML=`<b>${seen.length}</b>/${Q.length} látott · <b>${okN}</b> legutóbb helyes · ${tot[0]?`<b>${Math.round(tot[1]/tot[0]*100)}%</b> pontosság`:'még nincs válasz'}`;
+  m.innerHTML=Q.map((q,i)=>{const l=lastOk(q);return `<button style="--i:${i}" class="cell${l===true?' ok':l===false?' bad':''}" data-i="${q.id}" role="listitem" aria-label="${l===true?'helyes':l===false?'rontott':'nem látott'} állítás"></button>`}).join('');
+  renderTopicBars($('#tbars'), Q.map(q=>({t:q.t,ok:lastOk(q)})), true);
+  $('#peek').hidden=true;
+}
 function renderHome(){
+  renderProgress();
   $('#totalCount').textContent=Q.length;
   const w=wrongList().length; $('#wrongBit').textContent=w;
   $('#wrongDesc').textContent = w ? `${w} állítás vár újragyakorlásra. Kétszeri helyes válasz után lekerül.` : 'Amit elrontasz, ide kerül. Kétszeri helyes válasz után lekerül.';
@@ -183,6 +220,7 @@ function start(mode, list){
   if(list) qs=shuffle(list);
   else if(mode==='exam') qs=shuffle(pool()).slice(0,EXAM_N);
   else if(mode==='wrong') qs=shuffle(wrongList());
+  else if(mode==='practice') qs=smartOrder(pool());
   else qs=shuffle(pool());
   if(!qs.length){ flash(mode==='wrong'?'Még nincs rontott állításod.':'Ehhez a szűréshez nincs állítás.'); return }
   S={mode:mode==='exam'?'exam':'practice',qs,i:0,answers:[],streak:0,best:0,locked:false,flipped:false,startMode:mode};
@@ -191,6 +229,13 @@ function start(mode, list){
   clearInterval(timerId);
   if(S.mode==='exam'){S.left=EXAM_SEC;tickTimer();timerId=setInterval(tickTimer,1000)}
   updateBar(); renderDeck(true); show('quiz');
+}
+// rontott → még nem látott → bizonytalan → begyakorolt; csoporton belül véletlen sorrend
+function smartOrder(list){
+  const g=[[],[],[],[]];
+  for(const q of list){const h=hist[q.key];
+    if(q.key in wrong) g[0].push(q); else if(!h) g[1].push(q); else if(h.r!=='111'&&h.r.slice(-2)!=='11') g[2].push(q); else g[3].push(q);}
+  return g.flatMap(shuffle);
 }
 function flash(msg){
   const el=document.createElement('div');el.textContent=msg;
@@ -213,7 +258,8 @@ function faceFront(q){
   return `<div class="face face--front">
     <div class="face__meta"><span class="tag">${esc(q.s)}</span><span class="tag">${esc(q.t)}</span></div>
     <p class="face__q">${esc(q.q)}</p>
-    <div class="face__foot">← hamis · igaz →</div></div>`;
+    <div class="face__foot">${canHover?'← hamis · igaz →':'húzd balra: hamis · jobbra: igaz'}</div>
+    <span class="stamp stamp--yes">IGAZ</span><span class="stamp stamp--no">HAMIS</span></div>`;
 }
 function renderDeck(first){
   const deck=$('#deck'); deck.innerHTML='';
@@ -226,6 +272,22 @@ function renderDeck(first){
   $('#answers').classList.remove('is-off'); $('#nextBtn').hidden=true;
   if(!reduce&&window.gsap) gsap.fromTo(c,{y:first?40:16,scale:first?.9:.94,opacity:first?0:.55},{y:0,scale:1,opacity:1,duration:.55,ease:'back.out(1.6)'});
   attachDrag(c);
+  if(canHover&&!reduce&&window.gsap){
+    c.addEventListener('pointermove',e=>{ if(S.locked||c.classList.contains('is-dragging'))return;
+      const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
+      gsap.to(c,{rotateY:px*10,rotateX:-py*8,transformPerspective:1200,duration:.5,ease:'power2.out'})});
+    c.addEventListener('pointerleave',()=>{ if(!S.locked) gsap.to(c,{rotateY:0,rotateX:0,duration:.7,ease:'elastic.out(1,.5)'})});
+  }
+}
+function tint(c,dx){
+  const f=c.querySelector('.face--front'); if(!f)return;
+  const k=Math.min(1,Math.abs(dx)/120), yes=dx>0;
+  f.style.setProperty('--tintA',k);
+  f.style.setProperty('--tintC',yes?'rgba(61,220,151,.85)':'rgba(255,93,115,.85)');
+  f.style.setProperty('--tintBg',yes?'rgba(61,220,151,.18)':'rgba(255,93,115,.18)');
+  f.style.setProperty('--tintX',yes?'100%':'0%');
+  f.querySelector('.stamp--yes').style.opacity=yes?k:0;
+  f.querySelector('.stamp--no').style.opacity=yes?0:k;
 }
 function setT(c,x,y,r){if(window.gsap)gsap.set(c,{x,y,rotate:r});else c.style.transform=`translate(${x}px,${y}px) rotate(${r}deg)`}
 function attachDrag(c){
@@ -236,9 +298,12 @@ function attachDrag(c){
     if(!drag)return; dx=e.clientX-sx; const dy=(e.clientY-sy)*.25;
     setT(c,dx,dy,dx*.06);
     const k=Math.min(1,Math.abs(dx)/120); hy.style.opacity=dx>0?k:0; hn.style.opacity=dx<0?k:0;
+    tint(c,dx);
+    if(Math.abs(dx)>110&&!c._armed){c._armed=true;buzz(8)} else if(Math.abs(dx)<=110) c._armed=false;
   });
   const end=()=>{
     if(!drag)return; drag=false;c.classList.remove('is-dragging');hy.style.opacity=hn.style.opacity=0;
+    if(Math.abs(dx)<=110) tint(c,0);
     if(Math.abs(dx)>110) answer(dx>0,dx);
     else if(window.gsap&&!reduce) gsap.to(c,{x:0,y:0,rotate:0,duration:.6,ease:'elastic.out(1,.5)'});
     else setT(c,0,0,0);
@@ -251,6 +316,10 @@ function answer(val,dragX=0){
   S.answers.push({q,val,ok});
   quizScope.push(val?1:0, ok?'#3ddc97':'#ff5d73');
   if(ok){S.streak++;S.best=Math.max(S.best,S.streak);markRight(q)}else{S.streak=0;markWrong(q)}
+  record(q,ok);
+  if(S.mode!=='exam'){ buzz(ok?18:[30,60,30]); blip(ok) } else buzz(10);
+  if(window.gsap) gsap.to(S.card,{rotateX:0,rotateY:0,duration:.2});
+  tint(S.card,val?120:-120);
   const st=$('#streak');st.classList.remove('pop');void st.offsetWidth;if(ok)st.classList.add('pop');
   $('#answers').classList.add('is-off');
   const c=S.card;
@@ -295,6 +364,7 @@ function finish(timeout){
   if(S.mode==='exam'&&S.answers.some(a=>a.ok)){rev.insertAdjacentHTML('beforeend','<h3>Helyes válaszaid</h3>');
     for(const a of S.answers.filter(a=>a.ok)) rev.insertAdjacentHTML('beforeend',`<li class="rv ok"><div class="rv__q">${esc(a.q.q)}</div><div class="rv__a">Helyes: <b class="${a.q.a?'t':'f'}">${a.q.a?'IGAZ':'HAMIS'}</b></div></li>`)}
   $('#fixBtn').disabled=!bad.length;
+  renderTopicBars($('#resTopics'), S.answers.map(a=>({t:a.q.t,ok:a.ok})), false);
   S.bad=bad.map(a=>a.q);
   show('result');
   // result scope replays the session's waveform
@@ -328,6 +398,21 @@ $('#list').addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.
 $('#search').addEventListener('input',renderList);
 
 /* ---------- wiring ---------- */
+$('#matrix').addEventListener('click',e=>{
+  const c=e.target.closest('.cell'); if(!c)return;
+  document.querySelectorAll('.cell.is-sel').forEach(x=>x.classList.remove('is-sel')); c.classList.add('is-sel');
+  const q=Q[+c.dataset.i], h=hist[q.key], p=$('#peek');
+  p.innerHTML=`<div class="peek__q">${esc(q.q)}</div><div class="peek__a">Helyes: <b class="${q.a?'t':'f'}">${q.a?'IGAZ':'HAMIS'}</b> · ${esc(q.t)}${h?` · ${h.c}/${h.n} alkalommal találtad el`:' · még nem láttad'}${q.e?`<br>${esc(q.e)}`:''}</div>`;
+  p.hidden=false; p.style.animation='none'; void p.offsetWidth; p.style.animation='';
+});
+$('#tbars').addEventListener('click',e=>{const b=e.target.closest('.tbar');if(!b)return;sel.topic=new Set([b.dataset.t]);sel.sec.clear();renderFilters();start('practice')});
+const sb=$('#soundBtn'); sb.setAttribute('aria-pressed',soundOn);
+sb.addEventListener('click',()=>{soundOn=!soundOn;store.set('szar_sound',soundOn);sb.setAttribute('aria-pressed',soundOn);blip(true)});
+let resetArmed=0;
+$('#resetBtn').addEventListener('click',e=>{
+  if(Date.now()-resetArmed>3000){resetArmed=Date.now();e.target.textContent='Biztosan? Koppints újra a törléshez';return}
+  hist={};wrong={};store.set('szar_hist',hist);saveWrong();e.target.textContent='Haladás törlése';resetArmed=0;renderHome();flash('Haladás törölve.');
+});
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{
   const m=b.dataset.mode;
   if(m==='browse'){renderList();show('browse');setTimeout(()=>$('#search').focus(),400);return}

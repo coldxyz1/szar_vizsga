@@ -8,6 +8,9 @@
 - **Mintavizsga** – 24 véletlen állítás, 10 perc, eredmény a végén
 - **Hibáim** – a rontott állítások, kétszeri helyes válasz után lekerülnek (localStorage)
 - **Összes állítás** – kereshető lista
+- **Memóriatérkép** – minden állítás egy pont (zöld/piros/nem látott), témánkénti haladás; témára koppintva gyakorlás
+- Okos sorrend: előbb a rontott, majd a még nem látott állítások
+- Mobilra optimalizált: alsó gombsáv, húzható kártyák IGAZ/HAMIS pecséttel, rezgés, opcionális hang; telepíthető PWA, offline is megy
 - Szűrés rész (I. ZH / II. ZH / Vizsga) és téma szerint; billentyűk: ←/H hamis, →/I igaz, Space tovább; mobilon húzható kártyák
 
 Animációs technikák YouTube-tutorialok alapján: View Transitions API (Kevin Powell), egérkövető spotlight kártyák és betűkeverő szöveg (Hyperplexed), 3D flip card (Net Ninja), húzható kvízkártyák + GSAP timeline/stagger, saját konfetti részecskerendszer.
