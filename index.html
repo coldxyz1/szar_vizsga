@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 vagy 0? – Számítógép architektúrák igaz/hamis gyakorló</title>
+<meta name="description" content="Igaz/hamis vizsgagyakorló a Számítógép architektúrák tárgyhoz: gyakorlás, mintavizsga időzítővel, hibák újragyakorlása.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="board" aria-hidden="true"></div>
+
+<!-- ============ HOME ============ -->
+<main id="home" class="screen is-active">
+  <header class="hero">
+    <canvas id="heroScope" class="scope scope--hero" aria-hidden="true"></canvas>
+    <h1 class="hero__title"><span id="scrambleA">Igaz</span> <span class="hero__or">vagy</span> <span id="scrambleB">hamis?</span></h1>
+    <p class="hero__lead">Számítógép architektúrák vizsgagyakorló. <strong id="totalCount">0</strong> állítás az összes ZH-ból, vizsgából és kidolgozásból, a javítások magyarázatával.</p>
+  </header>
+
+  <section class="modes" aria-label="Módok">
+    <button class="mode spot" data-mode="practice">
+      <span class="mode__bit">1</span>
+      <span class="mode__name">Gyakorlás</span>
+      <span class="mode__desc">Minden válasz után megfordul a kártya: látod a helyes választ és a javítást.</span>
+    </button>
+    <button class="mode spot" data-mode="exam">
+      <span class="mode__bit">24</span>
+      <span class="mode__name">Mintavizsga</span>
+      <span class="mode__desc">24 véletlen állítás, 10 perc. Eredmény csak a végén, mint az SZE-learningen.</span>
+    </button>
+    <button class="mode spot" data-mode="wrong">
+      <span class="mode__bit" id="wrongBit">0</span>
+      <span class="mode__name">Hibáim</span>
+      <span class="mode__desc" id="wrongDesc">Amit elrontasz, ide kerül. Ha kétszer egymás után eltalálod, lekerül.</span>
+    </button>
+    <button class="mode spot" data-mode="browse">
+      <span class="mode__bit">≡</span>
+      <span class="mode__name">Összes állítás</span>
+      <span class="mode__desc">Kereshető lista a helyes válaszokkal, átolvasáshoz.</span>
+    </button>
+  </section>
+
+  <section class="filters" aria-label="Szűrés">
+    <div class="filters__row">
+      <span class="filters__label">Rész</span>
+      <div class="chips" id="secChips"></div>
+    </div>
+    <div class="filters__row">
+      <span class="filters__label">Téma</span>
+      <div class="chips" id="topicChips"></div>
+    </div>
+    <p class="filters__count"><span id="poolCount">0</span> állítás van kiválasztva</p>
+  </section>
+
+  <footer class="foot">
+    <p>Billentyűk: <kbd>→</kbd> vagy <kbd>I</kbd> = igaz, <kbd>←</kbd> vagy <kbd>H</kbd> = hamis, <kbd>Space</kbd> = tovább. Mobilon húzd a kártyát jobbra vagy balra.</p>
+    <p>Forrás: a megosztott Drive-mappa igaz/hamis gyűjteményei (Igaz-Hamis gyűjtemény, tévesztett kérdések, mintavizsga, ZH-kidolgozás, pót-gyűjtemény). Ahol a források ellentmondtak, a javított gyűjtemény válasza szerepel, megjegyzéssel.</p>
+  </footer>
+</main>
+
+<!-- ============ QUIZ ============ -->
+<main id="quiz" class="screen">
+  <div class="qbar">
+    <button class="ghost" id="quitBtn" aria-label="Kilépés a főoldalra">✕ Kilépés</button>
+    <div class="qbar__mid">
+      <div class="progress"><div class="progress__fill" id="progFill"></div></div>
+      <span class="qbar__count" id="qCount">1 / 24</span>
+    </div>
+    <div class="qbar__right">
+      <span class="streak" id="streak" title="Sorozat">0</span>
+      <span class="timer" id="timer" hidden>10:00</span>
+    </div>
+  </div>
+
+  <canvas id="quizScope" class="scope scope--quiz" aria-hidden="true"></canvas>
+
+  <div class="stage" id="stage">
+    <div class="swipe-hint swipe-hint--no" id="hintNo">0 · HAMIS</div>
+    <div class="swipe-hint swipe-hint--yes" id="hintYes">1 · IGAZ</div>
+    <div class="deck" id="deck"></div>
+  </div>
+
+  <div class="answers" id="answers">
+    <button class="ans ans--no" data-ans="0"><span class="ans__bit">0</span>Hamis</button>
+    <button class="ans ans--yes" data-ans="1"><span class="ans__bit">1</span>Igaz</button>
+  </div>
+  <button class="next" id="nextBtn" hidden>Tovább <kbd>Space</kbd></button>
+</main>
+
+<!-- ============ RESULT ============ -->
+<main id="result" class="screen">
+  <div class="res">
+    <div class="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" class="ring__bg"/>
+        <circle cx="60" cy="60" r="52" class="ring__fg" id="ringFg"/>
+      </svg>
+      <div class="ring__num"><span id="resPct">0</span><small>%</small></div>
+    </div>
+    <h2 class="res__title" id="resTitle">Eredmény</h2>
+    <p class="res__sub" id="resSub"></p>
+    <canvas id="resScope" class="scope scope--res" aria-hidden="true"></canvas>
+    <div class="res__btns">
+      <button class="btn btn--main" id="againBtn">Újra</button>
+      <button class="btn" id="fixBtn">Rontottak gyakorlása</button>
+      <button class="btn ghost" id="homeBtn">Főoldal</button>
+    </div>
+    <ol class="review" id="review"></ol>
+  </div>
+</main>
+
+<!-- ============ BROWSE ============ -->
+<main id="browse" class="screen">
+  <div class="qbar">
+    <button class="ghost" id="browseBack">← Főoldal</button>
+    <input type="search" id="search" class="search" placeholder="Keresés: RAID, Excess, hazárd…" autocomplete="off">
+    <span class="qbar__count" id="browseCount"></span>
+  </div>
+  <ul class="list" id="list"></ul>
+</main>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
