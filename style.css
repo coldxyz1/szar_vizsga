@@ -264,3 +264,34 @@ kbd{font-family:var(--mono);font-size:.78em;padding:.1em .45em;border:1px solid 
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none}
 }
+
+/* ---------- CURSOR ---------- */
+.has-cursor, .has-cursor *{cursor:none!important}
+.has-cursor input, .has-cursor textarea{cursor:text!important}
+.trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+.cur-dot,.cur-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:46;opacity:0;transition:opacity .3s}
+.cur-on .cur-dot,.cur-on .cur-ring{opacity:1}
+.cur-dot{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);box-shadow:0 0 8px var(--solder)}
+.cur-ring{width:34px;height:34px;margin:-17px 0 0 -17px;will-change:transform}
+.cur-ring::before{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(242,193,78,.8);
+  transition:inset .35s var(--spring),scale .25s var(--spring),border-color .25s,background .25s,border-radius .35s var(--spring),border-width .2s}
+.cur-label{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:.95rem;font-weight:500;color:var(--pcb-deep);opacity:0;transition:opacity .2s}
+.cur-ring[data-state="hover"]::before{inset:-12px;background:rgba(242,193,78,.08);border-color:rgba(242,193,78,.55)}
+.cur-ring[data-state="yes"]::before{inset:-10px;background:rgba(61,220,151,.16);border-color:var(--hi);box-shadow:0 0 24px rgba(61,220,151,.6)}
+.cur-ring[data-state="no"]::before{inset:-10px;background:rgba(255,93,115,.16);border-color:var(--lo);box-shadow:0 0 24px rgba(255,93,115,.6)}
+.cur-ring[data-state="grab"]::before{inset:-8px;border-radius:12px;border-style:dashed;background:rgba(242,193,78,.1)}
+.cur-ring[data-state="grab"] .cur-label{color:var(--solder);opacity:1}
+.cur-ring[data-state="yes"] .cur-label{opacity:1;color:var(--hi)}
+.cur-ring[data-state="no"] .cur-label{opacity:1;color:var(--lo)}
+.cur-ring[data-state="yes"] .cur-label,.cur-ring[data-state="no"] .cur-label{font-size:1.15rem;text-shadow:0 0 10px currentColor}
+.cur-ring:not(.is-drag):is([data-state="yes"],[data-state="no"]) .cur-label{opacity:0}
+.cur-ring[data-state="text"]::before{inset:4px 15px;border-radius:2px;background:var(--solder);border-color:var(--solder)}
+.cur-ring.is-down::before{scale:.78;border-width:2.5px}
+.has-cursor .cur-ring[data-state="yes"]~.cur-dot,.has-cursor .cur-ring[data-state="no"]~.cur-dot{opacity:0}
+/* vias of the board light up around the pointer */
+.via-glow{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:radial-gradient(circle,rgba(242,193,78,.95) 1.6px,transparent 2px) 0 0/28px 28px;
+  -webkit-mask-image:radial-gradient(150px circle at var(--cx,-999px) var(--cy,-999px),#000,transparent 75%);
+  mask-image:radial-gradient(150px circle at var(--cx,-999px) var(--cy,-999px),#000,transparent 75%)}
+.cur-on .via-glow{opacity:.7}
+@media (prefers-reduced-motion:reduce){.via-glow{display:none}}

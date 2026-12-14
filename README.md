@@ -13,4 +13,4 @@
 - Mobilra optimalizált: alsó gombsáv, húzható kártyák IGAZ/HAMIS pecséttel, rezgés, opcionális hang; telepíthető PWA, offline is megy
 - Szűrés rész (I. ZH / II. ZH / Vizsga) és téma szerint; billentyűk: ←/H hamis, →/I igaz, Space tovább; mobilon húzható kártyák
 
-Animációs technikák YouTube-tutorialok alapján: View Transitions API (Kevin Powell), egérkövető spotlight kártyák és betűkeverő szöveg (Hyperplexed), 3D flip card (Net Ninja), húzható kvízkártyák + GSAP timeline/stagger, saját konfetti részecskerendszer.
+Animációs technikák YouTube-tutorialok alapján: View Transitions API (Kevin Powell), egérkövető spotlight kártyák és betűkeverő szöveg (Hyperplexed), 3D flip card (Net Ninja), húzható kvízkártyák + GSAP timeline/stagger, saját konfetti részecskerendszer. Kurzor: lerp-es követőgyűrű (GSAP cursor follower), rugós csóva NYÁK-vezetékként (Frank's Laboratory / "damn satisfying cursor"), környezetfüggő állapotok, felizzó via-pontok.

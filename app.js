@@ -317,6 +317,7 @@ function answer(val,dragX=0){
   quizScope.push(val?1:0, ok?'#3ddc97':'#ff5d73');
   if(ok){S.streak++;S.best=Math.max(S.best,S.streak);markRight(q)}else{S.streak=0;markWrong(q)}
   record(q,ok);
+  dispatchEvent(new CustomEvent('szar:answer',{detail:{ok}}));
   if(S.mode!=='exam'){ buzz(ok?18:[30,60,30]); blip(ok) } else buzz(10);
   if(window.gsap) gsap.to(S.card,{rotateX:0,rotateY:0,duration:.2});
   tint(S.card,val?120:-120);
