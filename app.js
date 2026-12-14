@@ -453,6 +453,9 @@ addEventListener('keydown',e=>{
 });
 
 renderHome();
-scramble($('#scrambleA'),'Igaz',200); scramble($('#scrambleB'),'hamis?',450);
-if(window.gsap&&!reduce) gsap.from('.mode',{y:24,opacity:0,stagger:.07,duration:.7,ease:'back.out(1.4)',delay:.5,clearProps:'transform,opacity'});
+function intro(){
+  scramble($('#scrambleA'),'Igaz',250); scramble($('#scrambleB'),'hamis?',450);
+  if(window.gsap&&!reduce) gsap.from('.mode',{y:24,opacity:0,stagger:.07,duration:.7,ease:'back.out(1.4)',delay:.45,clearProps:'transform,opacity'});
+}
+if(document.body.classList.contains('booting')) addEventListener('szar:booted',intro,{once:true}); else intro();
 })();

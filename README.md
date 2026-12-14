@@ -2,7 +2,7 @@
 
 Élő oldal: https://coldxyz1.github.io/szar_vizsga/
 
-277 igaz/hamis állítás a megosztott Drive-mappa gyűjteményeiből (Igaz-Hamis gyűjtemény, tévesztett kérdések 1–3, mintavizsga, ZH-kidolgozás, pót-gyűjtemény), duplikátumok nélkül, a javítások magyarázatával.
+276 igaz/hamis állítás a megosztott Drive-mappa gyűjteményeiből (Igaz-Hamis gyűjtemény, tévesztett kérdések 1–3, mintavizsga, ZH-kidolgozás, pót-gyűjtemény), duplikátumok nélkül, a javítások magyarázatával.
 
 - **Gyakorlás** – minden válasz után megfordul a kártya a helyes válasszal és a javítással
 - **Mintavizsga** – 24 véletlen állítás, 10 perc, eredmény a végén

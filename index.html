@@ -5,9 +5,45 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>1 vagy 0? – Számítógép architektúrák igaz/hamis gyakorló</title>
 <meta name="description" content="Igaz/hamis vizsgagyakorló a Számítógép architektúrák tárgyhoz: gyakorlás, mintavizsga időzítővel, hibák újragyakorlása.">
+<style>
+/* boot screen: inline so it paints before anything else loads */
+#boot{position:fixed;inset:0;z-index:44;color:#e6edf7;font:500 14px/1.6 "IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  animation:bootFailsafe .01s 4.5s forwards}
+#boot .half{position:absolute;left:0;right:0;height:50.5%;background:#0d1830;transition:transform .7s cubic-bezier(.76,0,.24,1)}
+#boot .half--t{top:0;background:linear-gradient(#0d1830,#101d38)}
+#boot .half--b{bottom:0;background:linear-gradient(#101d38,#13223c)}
+#boot .crt{position:absolute;inset:0;display:grid;place-items:center;transition:transform .32s cubic-bezier(.7,0,.84,0),opacity .2s .25s,filter .3s}
+#boot .log{position:absolute;left:clamp(16px,4vw,40px);top:clamp(16px,4vw,36px);margin:0;padding:0;list-style:none;color:#8ea2c0;font-size:12.5px}
+#boot .log li{opacity:0;transform:translateX(-6px);transition:opacity .15s,transform .2s}
+#boot .log li.on{opacity:1;transform:none}
+#boot .log b{font-weight:500;color:#3ddc97}
+#boot .mid{text-align:center}
+#boot .pct{font-size:clamp(64px,16vw,132px);line-height:1;letter-spacing:-.04em;font-weight:500;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 30px rgba(242,193,78,.35)}
+#boot .pct small{font-size:.32em;color:#8ea2c0;margin-left:.1em}
+#boot .bits{display:flex;justify-content:center;gap:6px;margin-top:14px}
+#boot .bits i{width:12px;height:12px;border-radius:3px;background:#1c2d4b;transition:background .12s,box-shadow .12s}
+#boot .bits i.on{background:#f2c14e;box-shadow:0 0 10px rgba(242,193,78,.7)}
+#boot .bin{margin-top:10px;color:#8ea2c0;font-size:12px;letter-spacing:.2em}
+#boot .bar{width:min(360px,70vw);height:2px;margin:22px auto 0;background:#1c2d4b;overflow:hidden;border-radius:2px}
+#boot .bar span{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#ff5d73,#f2c14e,#3ddc97)}
+#boot .skip{position:absolute;right:clamp(16px,4vw,40px);bottom:calc(clamp(16px,4vw,36px) + env(safe-area-inset-bottom));color:#8ea2c0;font-size:12px;opacity:.7}
+#boot .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+#boot .line{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:#fff;box-shadow:0 0 18px #f2c14e,0 0 40px #f2c14e;transform:scaleX(0);opacity:0}
+/* exit: CRT collapses to a line, line flashes, halves slide apart */
+#boot.off .crt{transform:scaleY(.004) scaleX(1.05);filter:brightness(3)}
+#boot.off .line{animation:bootLine .5s .22s both}
+#boot.off .half--t{transform:translateY(-101%);transition-delay:.42s}
+#boot.off .half--b{transform:translateY(101%);transition-delay:.42s}
+#boot.off{pointer-events:none}
+#boot.gone{display:none}
+@keyframes bootLine{0%{opacity:1;transform:scaleX(.2)}40%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+@keyframes bootFailsafe{to{visibility:hidden;pointer-events:none}}
+@media (prefers-reduced-motion:reduce){#boot.off{opacity:0;transition:opacity .25s}#boot.off .crt,#boot.off .half--t,#boot.off .half--b{transform:none}#boot.off .line{animation:none}}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d1830">
@@ -16,7 +52,71 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
-<body>
+<body class="booting">
+<div id="boot" role="status" aria-label="Betöltés">
+  <div class="half half--t"></div><div class="half half--b"></div>
+  <div class="crt">
+    <ul class="log">
+      <li>SZE-BIOS v5.10 · NGB_IN061_1</li>
+      <li>POST ............ <b>OK</b></li>
+      <li>RAM  276 állítás  <b>OK</b></li>
+      <li>CPU  igaz/hamis ALU <b>OK</b></li>
+      <li>BOOT 1 vagy 0? ...</li>
+    </ul>
+    <div class="mid">
+      <div class="pct"><span id="bootPct">0</span><small>%</small></div>
+      <div class="bits" id="bootBits"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="bin" id="bootBin">0000000</div>
+      <div class="bar"><span id="bootBar"></span></div>
+    </div>
+    <div class="skip">kattints a kihagyáshoz</div>
+  </div>
+  <div class="scan"></div>
+  <div class="line"></div>
+</div>
+<script>
+/* Boot loader: counts 0→100 while the page loads (min. ~0.9 s, gyorsabb visszatéréskor), bináris kijelzővel.
+   Ötlet: GSAP preloader tutorialok (számláló 0-100, majd "reveal" kilépő animáció) – itt függőség nélkül. */
+(function(){
+  var boot=document.getElementById('boot'),pctEl=document.getElementById('bootPct'),bin=document.getElementById('bootBin'),
+      bar=document.getElementById('bootBar'),bits=boot.querySelectorAll('.bits i'),logs=boot.querySelectorAll('.log li');
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, seen=false;
+  try{seen=sessionStorage.getItem('szar_booted')==='1';sessionStorage.setItem('szar_booted','1')}catch(e){}
+  var MIN=reduce?150:(seen?380:950), t0=performance.now(), loaded=false, shown=0, done=false;
+  function ready(){loaded=true}
+  if(document.readyState==='complete')ready();else addEventListener('load',ready);
+  setTimeout(ready,3000); // never wait for a slow CDN longer than this
+  function frame(now){
+    if(done)return;
+    var el=now-t0, cap=loaded?100:92, target=Math.min(cap,el/MIN*100);
+    shown+= (target-shown)*(loaded&&el>MIN?.35:.18);
+    if(target>=100&&shown>99.4)shown=100;
+    var v=Math.floor(shown);
+    pctEl.textContent=v; var b=v.toString(2);while(b.length<7)b='0'+b; bin.textContent=b;
+    for(var i=0;i<7;i++)bits[i].className=b[i]==='1'?'on':'';
+    bar.style.transform='scaleX('+(shown/100)+')';
+    var L=Math.min(logs.length,Math.ceil(shown/100*logs.length+.01));
+    for(var j=0;j<L;j++)logs[j].className='on';
+    if(v>=100)finish(); else requestAnimationFrame(frame);
+  }
+  function finish(){
+    if(done)return; done=true;
+    pctEl.textContent='100'; bin.textContent='1100100';
+    for(var j=0;j<logs.length;j++)logs[j].className='on';
+    setTimeout(function(){
+      boot.classList.add('off');
+      document.body.classList.remove('booting');
+      dispatchEvent(new Event('szar:booted'));
+      setTimeout(function(){boot.classList.add('gone')},reduce?300:1200);
+    },reduce?0:120);
+  }
+  if(matchMedia('(pointer:coarse)').matches)boot.querySelector('.skip').textContent='koppints a kihagyáshoz';
+  window.__bootSkip=finish;
+  boot.addEventListener('pointerdown',finish);
+  addEventListener('keydown',function k(){finish();removeEventListener('keydown',k)});
+  requestAnimationFrame(frame);
+})();
+</script>
 <div class="board" aria-hidden="true"></div>
 
 <!-- ============ HOME ============ -->
