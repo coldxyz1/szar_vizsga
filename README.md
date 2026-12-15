@@ -7,7 +7,7 @@
 - **Gyakorlás** – minden válasz után megfordul a kártya a helyes válasszal és a javítással
 - **Mintavizsga** – 24 véletlen állítás, 10 perc, eredmény a végén
 - **Hibáim** – a rontott állítások, kétszeri helyes válasz után lekerülnek (localStorage)
-- **Olvasás** – nem kell válaszolni: minden állításnál ott a helyes válasz és a magyarázat (miért igaz/hamis), témánként, kereshetően, igaz/hamis szűrővel; a vitatott válaszok jelölve
+- **Olvasás** – nem kell válaszolni: minden állításnál ott a helyes válasz és a magyarázat (miért igaz/hamis), témánként, kereshetően, igaz/hamis szűrővel; az óravázlat (v5.11) alapján javított válaszok „Javítva” jelöléssel
 - **Memóriatérkép** – minden állítás egy pont (zöld/piros/nem látott), témánkénti haladás; témára koppintva gyakorlás
 - Okos sorrend: előbb a rontott, majd a még nem látott állítások
 - Mobilra optimalizált: alsó gombsáv, húzható kártyák IGAZ/HAMIS pecséttel, rezgés, opcionális hang; telepíthető PWA, offline is megy

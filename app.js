@@ -345,7 +345,7 @@ function answer(val,dragX=0){
   back.innerHTML=`<div class="verdict">${ok?'Helyes':'Nem talált'}</div>
     <p class="back__ans">Az állítás <b>${q.a?'IGAZ (1)':'HAMIS (0)'}</b>${ok?'':`, te ${val?'igazat':'hamisat'} jelöltél.`}</p>
     <p class="back__q">${esc(q.q)}</p>
-    ${why(q)?`<p class="back__ex">${esc(why(q))}</p>`:''}${q.d?`<p class="back__warn">Vitatott: ${esc(q.d)}</p>`:''}
+    ${why(q)?`<p class="back__ex">${esc(why(q))}</p>`:''}${q.fx?`<p class="back__warn">${esc(q.fx)}</p>`:''}
     <p class="back__src">Forrás: ${esc(q.src.join(', '))}</p>`;
   const flip=()=>{c.classList.add('is-flipped');S.flipped=true;const nb=$('#nextBtn');nb.hidden=false;nb.focus({preventScroll:true});
     if(ok&&S.streak>0&&S.streak%10===0){const r=c.getBoundingClientRect();confetti.burst(r.left+r.width/2,r.top+r.height/2,90)}};
@@ -417,7 +417,7 @@ function renderList(){
         <div class="rcard__body">
           <p class="rcard__q">${hl(q.q)}</p>
           <p class="rcard__why"><span class="rcard__lbl">Miért?</span> ${hl(why(q))}</p>
-          ${q.d?`<p class="rcard__warn"><span class="rcard__lbl">Vitatott</span> ${esc(q.d)}</p>`:''}
+          ${q.fx?`<p class="rcard__warn"><span class="rcard__lbl">Javítva</span> ${esc(q.fx)}</p>`:''}
           <p class="rcard__meta">${esc(q.s)} · ${esc(q.src.join(', '))}</p>
         </div>
       </article>`).join('')}
